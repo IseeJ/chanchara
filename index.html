@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ข้อความเมนูวันนี้</title>
-<meta name="claude:search" content="A simple phone page for a home food seller, in Thai. One tab builds today's menu message from each dish's name, price and amount, ready to copy into LINE or Facebook, with an editable template. A second tab notes orders that came in by text message and adds up how many of each dish to cook and how many are left, with a per-customer summary of what each person ordered and owes. A third tab keeps her own recipes and scales every ingredient to any number of servings. Also called a menu text generator, order notebook, cooking tally or recipe scaler.">
+<meta name="claude:search" content="A simple phone page for a home food seller, in Thai. One tab builds today's menu message from each dish's name, price and amount, optionally showing only what is left after noted orders, ready to copy into LINE or Facebook, with an editable template. A second tab notes orders that came in by text message and adds up how many of each dish to cook and how many are left, with a per-customer summary of what each person ordered and owes. A third tab keeps her own recipes and scales every ingredient to any number of servings. Also called a menu text generator, order notebook, cooking tally or recipe scaler.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -64,6 +64,10 @@ details[open] summary .tag .c::before{content:'ปิด'}
 details:not([open]) summary .tag .c::before{content:'แตะเพื่อเปิด'}
 label{display:block;font-weight:600;margin:12px 0 5px}
 code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:14px}
+.opt{display:flex;align-items:flex-start;gap:12px;margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-weight:400}
+.opt input{width:24px;height:24px;flex:none;margin:2px 0 0;accent-color:var(--acc)}
+.opt b{font-weight:600;display:block}
+.opt small{color:var(--muted);font-size:14px}
 </style>
 
 <section class="tab" id="p-msg">
@@ -74,6 +78,11 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:14px}
     <button class="b" id="add" type="button">+ เพิ่มอาหาร</button>
     <button class="b" id="clear" type="button">ล้างรายการ</button>
   </div>
+
+  <label class="opt" for="useLeft">
+    <input type="checkbox" id="useLeft">
+    <span><b>หักจำนวนที่สั่งไปแล้ว</b><small>ข้อความจะแสดงจำนวนที่เหลือหลังหักออเดอร์ที่จดไว้ และเมนูที่หมดจะขึ้นว่า "หมดแล้ว"</small><small id="leftNote"></small></span>
+  </label>
 
   <h2>ข้อความที่จะส่ง</h2>
   <textarea id="msg" aria-label="ข้อความที่จะส่ง"></textarea>
@@ -199,7 +208,7 @@ const DEF_LINE='{no}. {name} {price} บาท (มี {amount} ที่)';
 const KEY='menuMessage.v1';
 const $=id=>document.getElementById(id);
 const blank=()=>({name:'',price:'',amount:''});
-let st={rows:[blank()],tpl:DEF_TPL,line:DEF_LINE,orders:[],tab:'msg',recipes:[],make:{}};
+let st={rows:[blank()],tpl:DEF_TPL,line:DEF_LINE,orders:[],tab:'msg',recipes:[],make:{},useLeft:false};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)st=Object.assign(st,s);}catch(e){}
 if(st.tpl===OLD_TPL)st.tpl=DEF_TPL;
 if(!st.rows.length)st.rows=[blank()];
@@ -228,6 +237,7 @@ function showTab(t){
   TABS.forEach(x=>{$('t-'+x).setAttribute('aria-selected',x===t);$('p-'+x).hidden=x!==t;});
   if(t==='ord')drawOrders();
   if(t==='rec')drawRec();
+  if(t==='msg')build();
   updateBar();
   window.scrollTo(0,0);
 }
@@ -243,10 +253,16 @@ function drawRows(){
 }
 function build(){
   const list=dishes(),got=ordered();
-  const items=list.map((d,i)=>fill(st.line,{no:i+1,name:d.name,
-    price:d.price===null?'-':d.price.toLocaleString('th-TH'),
-    amount:d.amount===null?'-':d.amount,
-    left:d.amount===null?'-':Math.max(0,d.amount-(got[d.name]||0))})).join('\n');
+  const items=list.map((d,i)=>{
+    const left=d.amount===null?null:Math.max(0,d.amount-(got[d.name]||0));
+    if(st.useLeft&&left===0)return `${i+1}. ${d.name} — หมดแล้ว`;
+    return fill(st.line,{no:i+1,name:d.name,
+      price:d.price===null?'-':d.price.toLocaleString('th-TH'),
+      amount:d.amount===null?'-':(st.useLeft?left:d.amount),
+      left:left===null?'-':left});
+  }).join('\n');
+  const n=st.orders.length;
+  $('leftNote').textContent=st.useLeft?(n?` · ตอนนี้หักจาก ${n} ออเดอร์`:' · ยังไม่มีออเดอร์ที่จดไว้'):'';
   $('msg').value=fill(st.tpl,{date:today(),items,count:list.length});
 }
 $('rows').addEventListener('input',e=>{const t=e.target;if(t.dataset.k){st.rows[t.dataset.i][t.dataset.k]=t.value;save();build();}});
@@ -264,6 +280,8 @@ function twoTap(btn,label,action){
 }
 twoTap($('clear'),'ล้างรายการ',()=>{st.rows=[blank()];save();drawRows();build();});
 
+$('useLeft').checked=!!st.useLeft;
+$('useLeft').addEventListener('change',e=>{st.useLeft=e.target.checked;save();build();});
 $('tpl').value=st.tpl;$('line').value=st.line;
 $('tpl').addEventListener('input',e=>{st.tpl=e.target.value;save();build();});
 $('line').addEventListener('input',e=>{st.line=e.target.value;save();build();});
