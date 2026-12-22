@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ข้อความเมนูวันนี้</title>
-<meta name="claude:search" content="A simple phone page for a home food seller, in Thai. One tab builds today's menu message from each dish's name, price and amount, optionally showing only what is left after noted orders, ready to copy into LINE or Facebook, with an editable template. A second tab notes orders that came in by text message and adds up how many of each dish to cook and how many are left, with a per-customer summary of what each person ordered and owes. A third tab keeps her own recipes and scales every ingredient to any number of servings. Also called a menu text generator, order notebook, cooking tally or recipe scaler.">
+<meta name="claude:search" content="A simple phone page for a home food seller, in Thai. One tab builds the week's menu message, grouped by day with lettered dishes, prices, units and detail lines, optionally showing only what is left after noted orders, ready to copy into LINE or Facebook, with an editable template. A second tab notes orders that came in by text message and adds up how many of each dish to cook and how many are left, with a per-customer summary of what each person ordered and owes. A third tab keeps her own recipes and scales every ingredient to any number of servings. Also called a menu text generator, order notebook, cooking tally or recipe scaler.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -41,9 +41,6 @@ nav button[aria-selected=true]{background:var(--bg);color:var(--acc)}
 <main>
 <style>
 h2{font-size:20px;margin:22px 0 8px}
-.head,.row{display:grid;grid-template-columns:minmax(0,1fr) 78px 66px 44px;gap:6px;align-items:center}
-.head{font-size:14px;color:var(--muted);margin-bottom:4px}
-.row{margin-bottom:6px}
 .x{height:44px;min-width:44px;border:0;background:none;color:var(--muted);font-size:24px;cursor:pointer;border-radius:10px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .b{min-height:44px;border:0;border-radius:12px;padding:10px 16px;font-size:16px;cursor:pointer;background:var(--soft);color:var(--ink)}
@@ -63,6 +60,19 @@ details[open] summary .tag::after{transform:rotate(-135deg);margin-top:4px}
 details[open] summary .tag .c::before{content:'ปิด'}
 details:not([open]) summary .tag .c::before{content:'แตะเพื่อเปิด'}
 label{display:block;font-weight:600;margin:12px 0 5px}
+.day{border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:12px}
+.dayhead{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px;align-items:end}
+.dayhead label{margin:0;font-weight:400}
+.dlabel{grid-column:1/-1;font-family:'Mitr',sans-serif;font-size:19px;color:var(--acc)}
+.day small{display:block;font-size:13px;color:var(--muted);margin-bottom:2px}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 44px;gap:6px;align-items:end;padding:10px 0;border-bottom:1px solid var(--line)}
+.row label{margin:0;font-weight:400}
+.row .nm{grid-column:1/4;grid-row:1}
+.row .x{grid-column:4;grid-row:1}
+.row .un{grid-column:3/5}
+.row .nt{grid-column:1/-1}
+.row .nm b{color:var(--acc);font-weight:600}
+.day>.b{margin-top:10px}
 code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:14px}
 .opt{display:flex;align-items:flex-start;gap:12px;margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-weight:400}
 .opt input{width:24px;height:24px;flex:none;margin:2px 0 0;accent-color:var(--acc)}
@@ -71,12 +81,12 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:14px}
 </style>
 
 <section class="tab" id="p-msg">
-  <h2>อาหารวันนี้</h2>
-  <div class="head"><span>ชื่ออาหาร</span><span>ราคา</span><span>จำนวน</span><span></span></div>
-  <div id="rows"></div>
+  <h2>รายการที่จะขาย</h2>
+  <p class="hint">แยกตามวัน เพิ่มได้หลายวัน · ตัวอักษร A, B, C เรียงต่อกันทั้งสัปดาห์</p>
+  <div id="days"></div>
   <div class="btns">
-    <button class="b" id="add" type="button">+ เพิ่มอาหาร</button>
-    <button class="b" id="clear" type="button">ล้างรายการ</button>
+    <button class="b main" id="addDay" type="button">+ เพิ่มวัน</button>
+    <button class="b" id="clear" type="button">เริ่มสัปดาห์ใหม่</button>
   </div>
 
   <label class="opt" for="useLeft">
@@ -86,16 +96,22 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:14px}
 
   <h2>ข้อความที่จะส่ง</h2>
   <textarea id="msg" aria-label="ข้อความที่จะส่ง"></textarea>
-  <p class="hint">แก้ข้อความตรงนี้ได้ก่อนกดคัดลอก (ถ้าแก้รายการอาหารด้านบนอีก ข้อความจะสร้างใหม่)</p>
+  <p class="hint">แก้ข้อความตรงนี้ได้ก่อนกดคัดลอก (ถ้าแก้รายการด้านบนอีก ข้อความจะสร้างใหม่)</p>
 
   <details>
     <summary>✏️ แก้แม่แบบข้อความ <span class="tag"><span class="c"></span></span></summary>
-    <p class="hint">คำในวงเล็บจะถูกแทนให้อัตโนมัติ: <code>{date}</code> วันที่ · <code>{items}</code> รายการอาหาร · <code>{count}</code> จำนวนเมนู</p>
     <label for="tpl">ข้อความหลัก</label>
-    <textarea id="tpl" rows="7"></textarea>
-    <label for="line">แต่ละบรรทัดอาหาร</label>
+    <textarea id="tpl" rows="8"></textarea>
+    <p class="hint"><code>{days}</code> รายการทุกวัน · <code>{daycount}</code> จำนวนวัน · <code>{count}</code> จำนวนเมนู</p>
+    <label for="dayLine">หัวของแต่ละวัน</label>
+    <input id="dayLine">
+    <p class="hint"><code>{weekday}</code> วันพุธ · <code>{d}</code> 23 · <code>{dEmoji}</code> 2️⃣3️⃣ · <code>{month}</code> ธันวาคม · <code>{year}</code> ปี</p>
+    <label for="line">แต่ละเมนู</label>
     <input id="line">
-    <p class="hint"><code>{no}</code> ลำดับ · <code>{name}</code> ชื่อ · <code>{price}</code> ราคา · <code>{amount}</code> จำนวน · <code>{left}</code> ที่ยังเหลือ</p>
+    <p class="hint">ลำดับ: <code>{abc}</code> A, B, C · <code>{กขค}</code> ก, ข, ค · <code>{no}</code> 1, 2, 3<br>
+      <code>{name}</code> ชื่อ · <code>{price}</code> ราคา · <code>{unit}</code> หน่วย · <code>{amount}</code> จำนวน · <code>{left}</code> ที่ยังเหลือ · <code>{note}</code> บรรทัดถัดไป</p>
+    <label for="outLine">เมนูที่หมดแล้ว <span style="font-weight:400;color:var(--muted)">(ใช้เมื่อติ๊ก "หักจำนวนที่สั่งไปแล้ว")</span></label>
+    <input id="outLine">
     <div class="btns"><button class="b" id="reset" type="button">กลับไปใช้แบบเริ่มต้น</button></div>
   </details>
 </section>
@@ -115,6 +131,8 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:14px}
 .form h2{margin:0 0 4px}
 .pick{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .pick small{display:block;color:var(--muted);font-size:14px}
+.pn,.tn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pday{font-family:'Mitr',sans-serif;color:var(--acc);margin:14px 0 2px;font-size:17px}
 .step{display:flex;align-items:center;gap:2px}
 .step button{width:44px;height:44px;border-radius:50%;border:0;font-size:22px;cursor:pointer;background:var(--field);color:var(--acc)}
 .step button.p{background:var(--acc);color:#fff}
@@ -192,6 +210,7 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:14px}
 </style>
 <section class="tab" id="p-rec" hidden></section>
 <datalist id="units"></datalist>
+<datalist id="dishUnits"><option value="ที่"><option value="กล่อง"><option value="ชิ้น"><option value="ถุง"><option value="ห่อ"><option value="จาน"><option value="ถ้วย"><option value="กระปุก"><option value="ขวด"><option value="แก้ว"><option value="ไม้"><option value="ลูก"><option value="ชุด"><option value="กิโล"></datalist>
 </main>
 
 <div class="bar">
@@ -202,28 +221,73 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:14px}
 
 <script>
 {
-const OLD_TPL='สวัสดีค่ะ 🙏 รายการอาหารวันนี้\n{date}\n\n{items}\n\nสั่งง่าย ๆ ผ่านลิงก์นี้ได้เลยค่ะ 👉 {link}\nขอบคุณค่ะ 💕';
-const DEF_TPL='สวัสดีค่ะ 🙏 รายการอาหารวันนี้\n{date}\n\n{items}\n\nสนใจสั่งทักมาได้เลยนะคะ\nขอบคุณค่ะ 💕';
-const DEF_LINE='{no}. {name} {price} บาท (มี {amount} ที่)';
+const OLD_TPLS=['สวัสดีค่ะ 🙏 รายการอาหารวันนี้\n{date}\n\n{items}\n\nสั่งง่าย ๆ ผ่านลิงก์นี้ได้เลยค่ะ 👉 {link}\nขอบคุณค่ะ 💕','สวัสดีค่ะ 🙏 รายการอาหารวันนี้\n{date}\n\n{items}\n\nสนใจสั่งทักมาได้เลยนะคะ\nขอบคุณค่ะ 💕'];
+const OLD_LINES=['      🔸{abc}. {name} {unit}ละ {price} บาทค่ะ{note}','{no}. {name} {price} บาท (มี {amount} ที่)','{abc}. {name} {price} บาท (มี {amount} ที่)','{abc}. {name} {price} บาท (มี {amount} {unit})','{abc}. {name} {unit}ละ {price} บาท (มี {amount} {unit})'];
+const OLD_OUTS=['{abc}. {name} — หมดแล้ว','      🔸{abc}. {name} — หมดแล้วค่ะ'];
+const DEF_TPL='สวัสดีค่ะ 🙏😊😊 สัปดาห์นี้มีทำขนม {daycount} วันนะคะ\n\n{days}\n\n\n♨️พร้อมส่งแบบพร้อมทานอุ่นๆ เวลา 9.00 -10.00 น. เช้านะคะ\n❇️สนใจรายการไหนสั่งไว้ได้เลยนะคะ ขอบคุณมากค่ะ';
+const DEF_DAY='🔮{weekday}ที่ {dEmoji}{month}';
+const DEF_LINE='      {abc}. {name} {unit}ละ {price} บาทค่ะ{note}';
+const DEF_OUT='      {abc}. {name} — หมดแล้วค่ะ';
+const TH='กขคงจฉชซฌญฎฏฐฑฒณดตถทธนบปผฝพฟภมยรลวศษสหฬอฮ'.split('');
+const ABC='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const letters=(i,abc)=>{let s='',n=i+1;while(n>0){n--;s=abc[n%abc.length]+s;n=Math.floor(n/abc.length);}return s;};
 const KEY='menuMessage.v1';
 const $=id=>document.getElementById(id);
-const blank=()=>({name:'',price:'',amount:''});
-let st={rows:[blank()],tpl:DEF_TPL,line:DEF_LINE,orders:[],tab:'msg',recipes:[],make:{},useLeft:false};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const newDish=()=>({id:uid(),name:'',note:'',price:'',amount:'',unit:''});
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseISO=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]):null;};
+const emojiNum=n=>String(n).split('').map(c=>c+'\uFE0F\u20E3').join('');
+function dayParts(s){
+  const d=parseISO(s);
+  if(!d)return{weekday:'',d:'',dEmoji:'',month:'',year:'',short:'ไม่ระบุวัน',long:'ยังไม่ได้เลือกวัน'};
+  const f=o=>d.toLocaleDateString('th-TH',o);
+  return{weekday:f({weekday:'long'}),d:d.getDate(),dEmoji:emojiNum(d.getDate()),month:f({month:'long'}),year:f({year:'numeric'}),
+    short:f({weekday:'short',day:'numeric',month:'short'}),long:f({weekday:'long',day:'numeric',month:'long'})};
+}
+let st={days:null,tpl:DEF_TPL,dayLine:DEF_DAY,line:DEF_LINE,outLine:DEF_OUT,orders:[],tab:'msg',recipes:[],make:{},useLeft:false};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)st=Object.assign(st,s);}catch(e){}
-if(st.tpl===OLD_TPL)st.tpl=DEF_TPL;
-if(!st.rows.length)st.rows=[blank()];
+if(!Array.isArray(st.days)){
+  const old=(st.rows||[]).filter(r=>String(r.name||'').trim()).map(r=>Object.assign(newDish(),{name:r.name,price:r.price||'',amount:r.amount||'',unit:r.unit||''}));
+  st.days=[{date:iso(new Date()),dishes:old.length?old:[newDish()]}];
+}
+delete st.rows;
+st.days.forEach(d=>{if(!Array.isArray(d.dishes)||!d.dishes.length)d.dishes=[newDish()];d.dishes.forEach(x=>{if(!x.id)x.id=uid();});});
+if(OLD_TPLS.includes(st.tpl))st.tpl=DEF_TPL;
+if(OLD_LINES.includes(st.line))st.line=DEF_LINE;
+if(typeof st.outLine!=='string'||OLD_OUTS.includes(st.outLine))st.outLine=DEF_OUT;
+if(typeof st.dayLine!=='string')st.dayLine=DEF_DAY;
 if(!Array.isArray(st.orders))st.orders=[];
 if(!Array.isArray(st.recipes))st.recipes=[];
 if(!st.make||typeof st.make!=='object')st.make={};
-let draft={};            // dish name -> qty for the order being written
+let draft={};            // dish id -> qty for the order being written
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>new Date().toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-const fill=(t,m)=>String(t).replace(/\{(\w+)\}/g,(x,k)=>k in m?m[k]:(k==='link'?'':x));
+const fill=(t,m)=>String(t).replace(/\{([\w\u0E00-\u0E7F]+)\}/g,(x,k)=>k in m?m[k]:(k==='link'?'':x));
 const num=v=>{const n=parseFloat(String(v).replace(/,/g,''));return isFinite(n)?n:null;};
-const dishes=()=>st.rows.filter(r=>String(r.name).trim()).map(r=>({name:r.name.trim(),price:num(r.price),amount:num(r.amount)}));
 const baht=n=>n.toLocaleString('th-TH')+' บาท';
+const short=s=>{const a=Array.from(String(s));return a.length>32?a.slice(0,32).join('')+'…':String(s);};
+function allDishes(){
+  const out=[];let k=0;
+  st.days.forEach(day=>{const dp=dayParts(day.date);day.dishes.forEach(x=>{
+    if(!String(x.name).trim())return;
+    out.push({id:x.id,day,dp,date:day.date,name:x.name.trim(),note:String(x.note||'').trim(),price:num(x.price),amount:num(x.amount),unit:String(x.unit||'').trim()||'ที่',idx:k,code:letters(k,ABC)});k++;
+  });});
+  return out;
+}
+const codeOf=id=>{const d=allDishes().find(x=>x.id===id);return d?d.code:'';};
 function ordered(open){const t={};st.orders.filter(o=>!open||!o.done).forEach(o=>o.items.forEach(i=>t[i.name]=(t[i.name]||0)+i.qty));return t;}
+function orderedById(open){
+  const t={},list=allDishes();
+  st.orders.filter(o=>!open||!o.done).forEach(o=>o.items.forEach(i=>{
+    let id=i.id&&list.some(x=>x.id===i.id)?i.id:null;
+    if(!id){const d=list.find(x=>x.name===i.name);id=d?d.id:'name:'+i.name;}
+    t[id]=(t[id]||0)+i.qty;
+  }));
+  return t;
+}
 
 /* ---------- tabs ---------- */
 const TABS=['msg','ord','rec'];
@@ -244,32 +308,74 @@ function showTab(t){
 TABS.forEach(x=>$('t-'+x).addEventListener('click',()=>showTab(x)));
 
 /* ---------- message tab ---------- */
-function drawRows(){
-  $('rows').innerHTML=st.rows.map((r,i)=>`<div class="row">
-    <input data-i="${i}" data-k="name" value="${esc(r.name)}" placeholder="เช่น แกงเขียวหวานไก่" aria-label="ชื่ออาหาร">
-    <input data-i="${i}" data-k="price" value="${esc(r.price)}" inputmode="decimal" placeholder="บาท" aria-label="ราคา">
-    <input data-i="${i}" data-k="amount" value="${esc(r.amount)}" inputmode="numeric" placeholder="ที่" aria-label="จำนวน">
-    <button class="x" type="button" data-del="${i}" aria-label="ลบบรรทัดนี้">×</button></div>`).join('');
+function drawDays(){
+  const codes={};allDishes().forEach(d=>codes[d.id]=d.code);
+  $('days').innerHTML=st.days.map((day,di)=>`<div class="day">
+    <div class="dayhead">
+      <label><small>วันที่ขาย</small><input type="date" data-d="${di}" data-dk="date" value="${esc(day.date||'')}"></label>
+      <button class="x" type="button" data-daydel="${di}" aria-label="ลบวันนี้">×</button>
+      <span class="dlabel" data-dl="${di}">${esc(dayParts(day.date).long)}</span>
+    </div>
+    ${day.dishes.map((x,i)=>`<div class="row">
+      <label class="nm"><small>เมนู <b data-code="${x.id}">${codes[x.id]||''}</b></small><input data-d="${di}" data-i="${i}" data-k="name" value="${esc(x.name)}" placeholder="ชื่อขนม/อาหาร" aria-label="ชื่อเมนู"></label>
+      <button class="x" type="button" data-d="${di}" data-del="${i}" aria-label="ลบเมนูนี้">×</button>
+      <label><small>ราคา (บาท)</small><input data-d="${di}" data-i="${i}" data-k="price" value="${esc(x.price)}" inputmode="decimal" placeholder="45" aria-label="ราคา"></label>
+      <label><small>จำนวน</small><input data-d="${di}" data-i="${i}" data-k="amount" value="${esc(x.amount)}" inputmode="numeric" placeholder="20" aria-label="จำนวน"></label>
+      <label class="un"><small>หน่วย</small><input data-d="${di}" data-i="${i}" data-k="unit" value="${esc(x.unit||'')}" list="dishUnits" placeholder="ที่" aria-label="หน่วย"></label>
+      <label class="nt"><small>บรรทัดถัดไป (ถ้ามี)</small><textarea data-d="${di}" data-i="${i}" data-k="note" rows="2" placeholder="เช่น ***เนยสดทำจากนมวัวหนองโพ 100%" aria-label="รายละเอียดบรรทัดถัดไป">${esc(x.note||'')}</textarea></label>
+    </div>`).join('')}
+    <button class="b" type="button" data-adddish="${di}">+ เพิ่มเมนูวันนี้</button>
+  </div>`).join('');
 }
+function refreshCodes(){const c={};allDishes().forEach(d=>c[d.id]=d.code);document.querySelectorAll('[data-code]').forEach(b=>b.textContent=c[b.dataset.code]||'');}
 function build(){
-  const list=dishes(),got=ordered();
-  const items=list.map((d,i)=>{
-    const left=d.amount===null?null:Math.max(0,d.amount-(got[d.name]||0));
-    if(st.useLeft&&left===0)return `${i+1}. ${d.name} — หมดแล้ว`;
-    return fill(st.line,{no:i+1,name:d.name,
-      price:d.price===null?'-':d.price.toLocaleString('th-TH'),
-      amount:d.amount===null?'-':(st.useLeft?left:d.amount),
-      left:left===null?'-':left});
-  }).join('\n');
+  const list=allDishes(),got=orderedById();
+  const out=st.days.map(day=>{
+    const ds=list.filter(d=>d.day===day);if(!ds.length)return null;
+    const lines=ds.map(d=>{
+      const left=d.amount===null?null:Math.max(0,d.amount-(got[d.id]||0));
+      const m={no:d.idx+1,abc:d.code,'กขค':letters(d.idx,TH),name:d.name,unit:d.unit,
+        price:d.price===null?'-':d.price.toLocaleString('th-TH'),
+        amount:d.amount===null?'-':(st.useLeft?left:d.amount),left:left===null?'-':left,
+        note:d.note?'\n'+d.note:''};
+      return fill(st.useLeft&&left===0?st.outLine:st.line,m);
+    });
+    return fill(st.dayLine,dayParts(day.date))+'\n'+lines.join('\n');
+  }).filter(Boolean);
+  const days=out.join('\n\n\n');
+  $('msg').value=fill(st.tpl,{days,items:days,daycount:out.length,count:list.length,date:today()});
   const n=st.orders.length;
   $('leftNote').textContent=st.useLeft?(n?` · ตอนนี้หักจาก ${n} ออเดอร์`:' · ยังไม่มีออเดอร์ที่จดไว้'):'';
-  $('msg').value=fill(st.tpl,{date:today(),items,count:list.length});
 }
-$('rows').addEventListener('input',e=>{const t=e.target;if(t.dataset.k){st.rows[t.dataset.i][t.dataset.k]=t.value;save();build();}});
-$('rows').addEventListener('click',e=>{const d=e.target.dataset.del;if(d===undefined)return;st.rows.splice(+d,1);if(!st.rows.length)st.rows.push(blank());save();drawRows();build();});
-$('rows').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.k){e.preventDefault();addRow();}});
-function addRow(){st.rows.push(blank());save();drawRows();build();const ins=$('rows').querySelectorAll('[data-k=name]');ins[ins.length-1].focus();}
-$('add').addEventListener('click',addRow);
+$('days').addEventListener('input',e=>{
+  const t=e.target,di=t.dataset.d;if(di===undefined)return;
+  if(t.dataset.dk==='date'){st.days[+di].date=t.value;const l=document.querySelector(`[data-dl="${di}"]`);if(l)l.textContent=dayParts(t.value).long;}
+  else if(t.dataset.k){st.days[+di].dishes[+t.dataset.i][t.dataset.k]=t.value;if(t.dataset.k==='name')refreshCodes();}
+  save();build();
+});
+$('days').addEventListener('change',e=>{if(e.target.dataset.dk==='date'){const l=document.querySelector(`[data-dl="${e.target.dataset.d}"]`);if(l)l.textContent=dayParts(e.target.value).long;build();}});
+function focusLastDish(di){const r=document.querySelectorAll('.day')[di].querySelectorAll('[data-k=name]');r[r.length-1].focus();}
+let dayArm=null;
+$('days').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.adddish!==undefined){const di=+t.dataset.adddish;st.days[di].dishes.push(newDish());save();drawDays();build();focusLastDish(di);return;}
+  if(t.dataset.del!==undefined){const day=st.days[+t.dataset.d];day.dishes.splice(+t.dataset.del,1);if(!day.dishes.length)day.dishes.push(newDish());save();drawDays();build();return;}
+  if(t.dataset.daydel!==undefined){
+    const i=t.dataset.daydel;
+    if(dayArm!==i){dayArm=i;t.textContent='ลบ?';setTimeout(()=>{if(dayArm===i){dayArm=null;t.textContent='×';}},2500);return;}
+    dayArm=null;st.days.splice(+i,1);if(!st.days.length)st.days.push({date:iso(new Date()),dishes:[newDish()]});save();drawDays();build();
+  }
+});
+$('days').addEventListener('keydown',e=>{
+  const t=e.target;if(e.key!=='Enter'||t.tagName!=='INPUT'||!t.dataset.k)return;
+  e.preventDefault();const di=+t.dataset.d;st.days[di].dishes.push(newDish());save();drawDays();build();focusLastDish(di);
+});
+$('addDay').addEventListener('click',()=>{
+  const last=st.days[st.days.length-1],d=parseISO(last&&last.date);
+  const next=d?new Date(d.getFullYear(),d.getMonth(),d.getDate()+1):new Date();
+  st.days.push({date:iso(next),dishes:[newDish()]});save();drawDays();build();
+  const all=document.querySelectorAll('.day');all[all.length-1].scrollIntoView({behavior:'smooth',block:'start'});focusLastDish(all.length-1);
+});
 
 function twoTap(btn,label,action){
   let armed=false;
@@ -278,14 +384,13 @@ function twoTap(btn,label,action){
     armed=false;btn.textContent=label;action();
   });
 }
-twoTap($('clear'),'ล้างรายการ',()=>{st.rows=[blank()];save();drawRows();build();});
+twoTap($('clear'),'เริ่มสัปดาห์ใหม่',()=>{st.days=[{date:iso(new Date()),dishes:[newDish()]}];save();drawDays();build();});
 
 $('useLeft').checked=!!st.useLeft;
 $('useLeft').addEventListener('change',e=>{st.useLeft=e.target.checked;save();build();});
-$('tpl').value=st.tpl;$('line').value=st.line;
-$('tpl').addEventListener('input',e=>{st.tpl=e.target.value;save();build();});
-$('line').addEventListener('input',e=>{st.line=e.target.value;save();build();});
-$('reset').addEventListener('click',()=>{st.tpl=DEF_TPL;st.line=DEF_LINE;$('tpl').value=DEF_TPL;$('line').value=DEF_LINE;save();build();});
+const TPLF={tpl:['tpl',DEF_TPL],dayLine:['dayLine',DEF_DAY],line:['line',DEF_LINE],outLine:['outLine',DEF_OUT]};
+Object.keys(TPLF).forEach(k=>{const el=$(TPLF[k][0]);el.value=st[k];el.addEventListener('input',e=>{st[k]=e.target.value;save();build();});});
+$('reset').addEventListener('click',()=>{Object.keys(TPLF).forEach(k=>{st[k]=TPLF[k][1];$(TPLF[k][0]).value=st[k];});save();build();});
 
 $('copy').addEventListener('click',async e=>{
   const b=e.currentTarget,text=$('msg').value;
@@ -295,36 +400,39 @@ $('copy').addEventListener('click',async e=>{
 });
 
 /* ---------- orders tab ---------- */
+const itemLabel=x=>{const c=x.id?codeOf(x.id):'';return (c?c+'. ':'')+short(x.name);};
 function drawOrders(){
-  const list=dishes(),got=ordered(),open=ordered(true);
-  // to-make tally: today's dishes first, then anything ordered that isn't on today's list
-  const names=list.map(d=>d.name);
-  Object.keys(got).forEach(n=>{if(!names.includes(n))names.push(n);});
-  const live=names.filter(n=>got[n]);
-  $('todo').innerHTML=live.length?live.map(n=>{
-    const d=list.find(x=>x.name===n),q=got[n],todo=open[n]||0,amt=d&&d.amount!==null?d.amount:null;
-    const pct=amt?Math.min(100,Math.round(q/amt*100)):100;
-    const stock=amt===null?'':amt-q<0?` · <span class="out">เกินที่มี ${q-amt} ที่</span>`:amt-q===0?' · <span class="out">หมดแล้ว</span>':` · เหลือขายได้ ${amt-q}`;
-    return `<div class="trow"><span>${esc(n)}</span><b>${todo?'× '+todo:'✓'}</b><span class="meter"><i style="width:${pct}%"></i></span><span class="left">สั่งทั้งหมด ${q}${amt===null?'':' จาก '+amt}${stock}</span></div>`;
+  const list=allDishes(),got=orderedById(),open=orderedById(true);
+  const rows=list.filter(d=>got[d.id]).map(d=>({label:d.code+'. '+d.name,day:d.dp.short,q:got[d.id],todo:open[d.id]||0,amt:d.amount,u:d.unit}));
+  Object.keys(got).filter(k=>k.startsWith('name:')).forEach(k=>rows.push({label:k.slice(5),day:'',q:got[k],todo:open[k]||0,amt:null,u:''}));
+  $('todo').innerHTML=rows.length?rows.map(r=>{
+    const pct=r.amt?Math.min(100,Math.round(r.q/r.amt*100)):100,u=esc(r.u);
+    const stock=r.amt===null?'':r.amt-r.q<0?` · <span class="out">เกินที่มี ${r.q-r.amt} ${u}</span>`:r.amt-r.q===0?' · <span class="out">หมดแล้ว</span>':` · เหลือขายได้ ${r.amt-r.q} ${u}`;
+    return `<div class="trow"><span class="tn">${esc(r.label)}</span><b>${r.todo?'× '+r.todo:'✓'}</b><span class="meter"><i style="width:${pct}%"></i></span><span class="left">${r.day?esc(r.day)+' · ':''}สั่งทั้งหมด ${r.q}${r.amt===null?'':' จาก '+r.amt} ${u}${stock}</span></div>`;
   }).join(''):'<div class="empty">ยังไม่มีออเดอร์ค่ะ</div>';
   const total=st.orders.reduce((s,o)=>s+o.items.reduce((a,i)=>a+(i.price||0)*i.qty,0),0);
   const pending=st.orders.filter(o=>!o.done).length;
   $('sum').textContent=st.orders.length?`${st.orders.length} ออเดอร์ · ${baht(total)}`:'';
   $('ordCount').textContent=pending?`(${pending})`:'';
 
-  // picker
-  $('picks').innerHTML=list.length?list.map((d,i)=>{
-    const q=draft[d.name]||0,left=d.amount===null?null:d.amount-(got[d.name]||0);
-    return `<div class="pick"><div>${esc(d.name)}<small>${d.price===null?'':esc(d.price)+' บาท'}${left===null?'':' · เหลือ '+Math.max(0,left)}</small></div>
-      <div class="step"><button type="button" data-m="${i}" aria-label="ลด">−</button><input data-q="${i}" value="${q||''}" placeholder="0" inputmode="numeric" aria-label="จำนวน ${esc(d.name)}"><button class="p" type="button" data-p="${i}" aria-label="เพิ่ม">+</button></div></div>`;
-  }).join(''):'<p class="hint">ใส่รายการอาหารที่แท็บ "ข้อความเมนู" ก่อนนะคะ</p>';
+  // picker, grouped by day
+  let html='';
+  st.days.forEach(day=>{
+    const ds=list.filter(d=>d.day===day);if(!ds.length)return;
+    html+=`<div class="pday">${esc(ds[0].dp.long)}</div>`+ds.map(d=>{
+      const q=draft[d.id]||0,left=d.amount===null?null:d.amount-(got[d.id]||0);
+      return `<div class="pick"><div><span class="pn"><b>${d.code}.</b> ${esc(d.name)}</span><small>${d.price===null?'':esc(d.unit)+'ละ '+esc(d.price)+' บาท'}${left===null?'':' · เหลือ '+Math.max(0,left)+' '+esc(d.unit)}</small></div>
+        <div class="step"><button type="button" data-m="${d.id}" aria-label="ลด">−</button><input data-q="${d.id}" value="${q||''}" placeholder="0" inputmode="numeric" aria-label="จำนวน ${esc(d.code)}"><button class="p" type="button" data-p="${d.id}" aria-label="เพิ่ม">+</button></div></div>`;
+    }).join('');
+  });
+  $('picks').innerHTML=html||'<p class="hint">ใส่รายการขายที่แท็บ "ข้อความ" ก่อนนะคะ</p>';
 
   // per-customer summary
   const cs=custSummary();
   $('cust').innerHTML=cs.list.length?cs.list.map(c=>`<div class="crow">
       <span class="n">${esc(c.who)}${c.done?'<small>✓ ส่งครบแล้ว</small>':''}</span>
       <span class="t">${baht(c.total)}</span>
-      <span class="w">${c.items.map(i=>esc(i.name)+' × '+i.qty).join(', ')}${c.noPrice?' (บางรายการไม่มีราคา)':''}</span></div>`).join('')
+      <span class="w">${c.items.map(i=>esc(itemLabel(i))+' × '+i.qty).join(', ')}${c.noPrice?' (บางรายการไม่มีราคา)':''}</span></div>`).join('')
     +`<div class="ctot"><span>รวม ${cs.list.length} คน</span><span>${baht(cs.total)}</span></div>`
     :'<div class="empty">ยังไม่มีออเดอร์ค่ะ</div>';
   $('copyCust').hidden=!cs.list.length;
@@ -335,7 +443,7 @@ function drawOrders(){
     return `<div class="ord${o.done?' done':''}">
       <input type="checkbox" data-done="${i}" ${o.done?'checked':''} aria-label="ทำ/ส่งแล้ว">
       <div><div class="who">${esc(o.who)}</div>
-        <div class="what">${o.items.map(x=>esc(x.name)+' × '+x.qty).join('\n')}</div>
+        <div class="what">${o.items.map(x=>esc(itemLabel(x))+' × '+x.qty+(x.day?' ('+esc(dayParts(x.day).short)+')':'')).join('\n')}</div>
         <div class="sub">${sum?baht(sum):''}${o.note?' · '+esc(o.note):''}</div></div>
       <button class="x" type="button" data-odel="${i}" aria-label="ลบออเดอร์นี้">×</button></div>`;
   }).join(''):'<div class="empty">ออเดอร์ที่จดจะขึ้นตรงนี้</div>';
@@ -348,8 +456,8 @@ function custSummary(){
     const c=m.get(k);
     if(!o.done)c.done=false;
     o.items.forEach(i=>{
-      const x=c.items.find(y=>y.name===i.name);
-      if(x)x.qty+=i.qty;else c.items.push({name:i.name,qty:i.qty});
+      const x=c.items.find(y=>(i.id&&y.id===i.id)||(!i.id&&y.name===i.name));
+      if(x)x.qty+=i.qty;else c.items.push({id:i.id,name:i.name,qty:i.qty});
       if(i.price==null)c.noPrice=true;else c.total+=i.price*i.qty;
     });
   });
@@ -358,31 +466,30 @@ function custSummary(){
 }
 $('copyCust').addEventListener('click',async e=>{
   const b=e.currentTarget,cs=custSummary();
-  const text='สรุปออเดอร์ '+today()+'\n\n'+cs.list.map((c,i)=>`${i+1}. ${c.who} — ${c.items.map(x=>x.name+' ×'+x.qty).join(', ')} = ${c.total.toLocaleString('th-TH')} บาท`).join('\n')+`\n\nรวม ${cs.list.length} คน ${cs.total.toLocaleString('th-TH')} บาท`;
+  const text='สรุปออเดอร์ '+today()+'\n\n'+cs.list.map((c,i)=>`${i+1}. ${c.who} — ${c.items.map(x=>itemLabel(x)+' ×'+x.qty).join(', ')} = ${c.total.toLocaleString('th-TH')} บาท`).join('\n')+`\n\nรวม ${cs.list.length} คน ${cs.total.toLocaleString('th-TH')} บาท`;
   const done=ok=>{b.textContent=ok?'คัดลอกแล้ว ✓':'คัดลอกไม่ได้';setTimeout(()=>b.textContent='คัดลอกสรุป',2000);};
   try{await navigator.clipboard.writeText(text);done(true);}
   catch(err){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy');}catch(x){}ta.remove();done(ok);}
 });
 $('picks').addEventListener('click',e=>{
-  const p=e.target.dataset.p,m=e.target.dataset.m,i=p!==undefined?p:m;
-  if(i===undefined)return;
-  const n=dishes()[+i].name;
-  draft[n]=Math.max(0,(draft[n]||0)+(p!==undefined?1:-1));
-  if(!draft[n])delete draft[n];
+  const t=e.target.closest('button');if(!t)return;
+  const p=t.dataset.p,m=t.dataset.m,id=p||m;if(!id)return;
+  draft[id]=Math.max(0,(draft[id]||0)+(p?1:-1));
+  if(!draft[id])delete draft[id];
   $('ferr').textContent='';drawOrders();
 });
 $('picks').addEventListener('input',e=>{
-  const i=e.target.dataset.q;if(i===undefined)return;
-  const n=dishes()[+i].name,v=parseInt(e.target.value.replace(/[^\d]/g,''),10);
-  if(v>0)draft[n]=Math.min(v,999);else delete draft[n];
+  const id=e.target.dataset.q;if(!id)return;
+  const v=parseInt(e.target.value.replace(/[^\d]/g,''),10);
+  if(v>0)draft[id]=Math.min(v,999);else delete draft[id];
   $('ferr').textContent='';
 });
-$('picks').addEventListener('focusin',e=>{if(e.target.dataset.q!==undefined)e.target.select();});
+$('picks').addEventListener('focusin',e=>{if(e.target.dataset.q)e.target.select();});
 $('saveOrd').addEventListener('click',()=>{
-  const list=dishes();
-  const items=Object.keys(draft).filter(n=>draft[n]>0).map(n=>{const d=list.find(x=>x.name===n);return{name:n,qty:draft[n],price:d?d.price:null};});
+  const list=allDishes();
+  const items=Object.keys(draft).filter(id=>draft[id]>0).map(id=>{const d=list.find(x=>x.id===id);return d?{id,name:d.name,qty:draft[id],price:d.price,unit:d.unit,day:d.date}:null;}).filter(Boolean);
   const who=$('who').value.trim();
-  if(!items.length){$('ferr').textContent='แตะ + เลือกอาหารก่อนนะคะ';return;}
+  if(!items.length){$('ferr').textContent='แตะ + เลือกรายการก่อนนะคะ';return;}
   st.orders.push({who:who||'ลูกค้า',items,note:$('onote').value.trim(),done:false,at:Date.now()});
   save();draft={};$('who').value='';$('onote').value='';$('ferr').textContent='';
   drawOrders();build();
@@ -529,7 +636,7 @@ $('saveRec').addEventListener('click',()=>{
   save();rec.draft=null;rec.mode='view';rec.id=r.id;drawRec();window.scrollTo(0,0);
 });
 
-drawRows();build();showTab(TABS.includes(st.tab)?st.tab:'msg');
+drawDays();build();showTab(TABS.includes(st.tab)?st.tab:'msg');
 }
 </script>
 </body>
